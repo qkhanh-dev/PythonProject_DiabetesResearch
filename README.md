@@ -30,6 +30,11 @@ Phân tích dữ liệu và xây dựng mô hình Machine Learning dự đoán b
 - **Lưu trữ**: Joblib (model), CSV (lịch sử)
 
 ---
+## 🌟 Sinh viên thực hiện
+### 1. Cao Nguyễn Quốc Khánh
+### 2. Nguyễn Châu Hoàng Khang
+### 3. Nguyễn Khải Hoàng
+### 4. Vũ Hoàng Huy
 
 ## 📋 Cài đặt và Chạy dự án
 
