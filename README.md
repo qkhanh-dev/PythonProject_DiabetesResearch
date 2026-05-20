@@ -35,5 +35,5 @@ Phân tích dữ liệu và xây dựng mô hình Machine Learning dự đoán b
 
 ### 1. Clone repository
 ```bash
-git clone https://github.com/tenuser/TenRepoCuaBan.git
-cd TenRepoCuaBan
+git clone https://github.com/qkhanh-dev/PythonProject_DiabetesResearch
+cd PythonProject_DiabetesResearch
