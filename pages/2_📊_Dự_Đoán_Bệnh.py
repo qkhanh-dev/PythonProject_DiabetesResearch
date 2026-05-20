@@ -15,9 +15,26 @@ if not os.path.exists("models/best_model.pkl"):
 
 model = joblib.load("models/best_model.pkl")
 
+# ====================== QUẢN LÝ LỊCH SỬ ======================
+HISTORY_FILE = "data/history.csv"
+os.makedirs("data", exist_ok=True)
+
+def load_history():
+    if os.path.exists(HISTORY_FILE):
+        try:
+            df = pd.read_csv(HISTORY_FILE)
+            return df.to_dict('records')   # Chuyển sang list
+        except:
+            return []
+    return []
+
+def save_history(history_list):
+    if history_list:
+        pd.DataFrame(history_list).to_csv(HISTORY_FILE, index=False)
+
 # Khởi tạo lịch sử
 if 'prediction_history' not in st.session_state:
-    st.session_state.prediction_history = []
+    st.session_state.prediction_history = load_history()
 
 st.markdown("### Nhập thông tin bệnh nhân")
 
@@ -28,18 +45,16 @@ with col1:
     name = st.text_input("Họ và tên bệnh nhân", placeholder="Nguyễn Văn A")
 
 with col2:
-    # Mở rộng phạm vi ngày sinh
     birth_date = st.date_input(
         "Ngày sinh", 
-        value=date(1990, 1, 1),           # Giá trị mặc định
-        min_value=date(1940, 1, 1),       # Từ năm 1940
-        max_value=date.today()            # Đến ngày hiện tại
+        value=date(1990, 1, 1),
+        min_value=date(1940, 1, 1),
+        max_value=date.today()
     )
 
 with col3:
     gender = st.selectbox("Giới tính", ["Nam", "Nữ", "Khác"])
 
-# Tính tuổi tự động từ ngày sinh
 if birth_date:
     age_calculated = datetime.now().year - birth_date.year
     st.info(f"**Tuổi tính theo ngày sinh:** {age_calculated} tuổi")
@@ -60,7 +75,6 @@ with col_b:
 
 with col_c:
     dpf = st.slider("Diabetes Pedigree Function", 0.0, 2.42, 0.47, 0.01)
-    # Dùng tuổi tính từ ngày sinh hoặc cho chỉnh tay
     age = st.slider("Tuổi", 21, 90, age_calculated if birth_date else 33)
 
 # Nút dự đoán
@@ -76,11 +90,10 @@ if st.button("🚀 Dự Đoán", type="primary", use_container_width=True):
         
         result_text = "Có nguy cơ mắc bệnh tiểu đường" if prediction == 1 else "Không có dấu hiệu mắc bệnh"
         
-        # Lưu lịch sử
         st.session_state.prediction_history.append({
             "Thời gian": datetime.now().strftime("%Y-%m-%d %H:%M"),
             "Họ tên": name,
-            "Ngày sinh": birth_date,
+            "Ngày sinh": str(birth_date),
             "Giới tính": gender,
             "Tuổi": age,
             "Glucose": glucose,
@@ -89,7 +102,8 @@ if st.button("🚀 Dự Đoán", type="primary", use_container_width=True):
             "Xác suất": f"{probability:.2%}"
         })
         
-        # Hiển thị kết quả
+        save_history(st.session_state.prediction_history)
+        
         st.markdown("### 📌 KẾT QUẢ DỰ ĐOÁN")
         if prediction == 1:
             st.error(f"**{result_text.upper()}**")
@@ -102,16 +116,15 @@ if st.button("🚀 Dự Đoán", type="primary", use_container_width=True):
 st.markdown("---")
 st.subheader("📋 Lịch sử dự đoán")
 
-if st.session_state.prediction_history:
+if st.session_state.prediction_history:          # Kiểm tra list
     history_df = pd.DataFrame(st.session_state.prediction_history)
     st.dataframe(history_df, use_container_width=True, hide_index=True)
     
-    col_del1, col_del2 = st.columns([1, 4])
-    with col_del1:
-        if st.button("🗑️ Xóa lịch sử"):
-            st.session_state.prediction_history = []
-            st.rerun()
+    if st.button("🗑️ Xóa lịch sử"):
+        st.session_state.prediction_history = []
+        save_history([])
+        st.rerun()
 else:
     st.info("Chưa có lịch sử dự đoán nào.")
 
-st.caption("⚠️ Lịch sử chỉ lưu trong phiên hiện tại.")
+st.caption("💾 Lịch sử được lưu tự động vào file `data/history.csv`")
