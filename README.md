@@ -37,3 +37,46 @@ Phân tích dữ liệu và xây dựng mô hình Machine Learning dự đoán b
 ```bash
 git clone https://github.com/qkhanh-dev/PythonProject_DiabetesResearch
 cd PythonProject_DiabetesResearch
+```
+
+### 2. Cài thư viện (chỉ cần chạy lệnh lần đầu tiên)
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Train mô hình (chỉ cần chạy lệnh lần đầu tiên)
+```bash
+python src/train_model.py
+```
+
+### 4. Chạy Streamlit để xem giao diện 
+```bash
+streamlit run Home.py
+```
+
+## 📋 Các lệnh Git để lấy code và cập nhật code
+### 1. Clone code từ github về máy:
+```bash
+git clone https://github.com/qkhanh-dev/PythonProject_DiabetesResearch
+cd PythonProject_DiabetesResearch
+```
+### 2. Lấy code mới nhất từ GitHub
+```
+git pull origin main
+```
+### 3. Kiểm tra các file đã thay đổi
+```
+git status
+```
+### 4. Thêm tất cả thay đổi vào Git
+```
+git add .
+```
+### 5. Commit thay đổi
+```
+git commit -m "Mô tả thay đổi của bạn"
+```
+### 6. Đẩy code lên GitHub
+```
+git push origin main
+```
