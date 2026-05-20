@@ -22,7 +22,7 @@ st.markdown("""
 - **Cao Nguyễn Quốc Khánh**
 - **Nguyễn Châu Hoàng Khang**
 - **Nguyễn Khải Hoàng**
-- **Nguyễn Hoàng Huy**
+- **Vũ Hoàng Huy**
 ### Môn học: Ngôn ngữ lập trình Python
 """)
 
