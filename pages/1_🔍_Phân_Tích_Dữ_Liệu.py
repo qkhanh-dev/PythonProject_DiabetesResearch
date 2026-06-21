@@ -40,7 +40,7 @@ tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
     "📊 Phân bố các biến", 
     "🛠️ Tiền xử lý dữ liệu",
     "🔗 Tương quan & Heatmap",
-    "📦 So sánh theo Outcome",
+    "📦 So sánh chuyên sâu",
     "📈 Biểu đồ nâng cao"
 ])
 
@@ -218,18 +218,145 @@ with tab4:
 
 # ====================== TAB 5 ======================
 with tab5:
-    st.subheader("So sánh đặc trưng giữa người bị và không bị tiểu đường")
+    st.subheader("📦 So sánh đặc trưng giữa người bị và không bị tiểu đường")
     st.markdown("**Boxplot giúp trực quan sự khác biệt rõ rệt giữa hai nhóm theo từng biến.**")
-    
+   
+    # Boxplots gốc (giữ nguyên kích thước vì dùng Plotly)
     features = ['Glucose', 'BMI', 'Age', 'Insulin', 'BloodPressure', 'Pregnancies']
     for feature in features:
         col1, col2 = st.columns([3, 1])
         with col1:
-            fig = px.box(df, x="Outcome", y=feature, color="Outcome", title=f"{feature} theo Outcome")
+            fig = px.box(df, x="Outcome", y=feature, color="Outcome",
+                        title=f"{feature} theo Outcome")
             st.plotly_chart(fig, use_container_width=True)
         with col2:
             st.write(f"**{feature}**")
             st.write(df.groupby('Outcome')[feature].describe())
+    st.markdown("---")
+
+    st.subheader("Phân bố chi tiết giữa nhóm khỏe mạnh và nhóm mắc bệnh")
+    st.write("**Phân bố các biến số giữa hai nhóm bệnh nhân và khỏe mạnh**")
+    
+    columns = ['Pregnancies', 'Glucose', 'BloodPressure', 'SkinThickness',
+               'Insulin', 'BMI', 'DiabetesPedigreeFunction', 'Age']
+   
+    fig, axes = plt.subplots(2, 4, figsize=(18, 11))
+    axes = axes.flatten()
+    for i, col in enumerate(columns):
+        sns.kdeplot(data=df[df['Outcome'] == 0], x=col, ax=axes[i],
+                    color='blue', fill=True, alpha=0.3, label='Không mắc')
+        sns.kdeplot(data=df[df['Outcome'] == 1], x=col, ax=axes[i],
+                    color='orange', fill=True, alpha=0.3, label='Mắc bệnh')
+       
+        mean_no = df[df['Outcome'] == 0][col].mean()
+        mean_yes = df[df['Outcome'] == 1][col].mean()
+        axes[i].axvline(mean_no, color='blue', linestyle='--', label=f'Mean Không mắc: {mean_no:.1f}')
+        axes[i].axvline(mean_yes, color='orange', linestyle='--', label=f'Mean Mắc: {mean_yes:.1f}')
+       
+        axes[i].set_title(f'Phân bố {col}')
+        axes[i].set_xlabel(col)
+        axes[i].set_ylabel('Density')
+        axes[i].legend()
+    plt.tight_layout()
+    plt.suptitle('Phân bố các biến số giữa hai nhóm bệnh nhân và khỏe mạnh', fontsize=16, y=1.02)
+    st.pyplot(fig, use_container_width=True)
+    st.caption("**Nhận xét:** Các biến Glucose, BMI, Age và Insulin có sự khác biệt rõ nét giữa hai nhóm.")
+    st.markdown("---")
+
+    # ==================== PHÂN TÍCH GLUCOSE & INSULIN ====================
+    st.subheader("🔬 Phân tích Glucose và Insulin")
+    
+    st.markdown("**Phân bố bệnh theo nồng độ Glucose**")
+    fig_glu = plt.figure(figsize=(7, 4))          # ← Giảm mạnh
+    sns.histplot(data=df, x='Glucose', hue='Outcome', multiple='stack',
+                 palette=['lightcoral', 'lightblue'], bins=30, kde=True)
+    plt.title('Phân bố nồng độ Glucose', fontsize=13)
+    plt.xlabel('Glucose (mg/dL)')
+    plt.ylabel('Count')
+    plt.legend(title='Outcome', labels=['Mắc bệnh (1)', 'Không mắc (0)'])
+    plt.grid(axis='y', alpha=0.3)
+    st.pyplot(fig_glu, use_container_width=True)
+    st.caption("**Nhận xét:** Nhóm mắc bệnh có nồng độ Glucose cao hơn rõ rệt.")
+
+    st.markdown("**Mối quan hệ Glucose - Insulin**")
+    fig_gi = plt.figure(figsize=(7, 4.5))         # ← Giảm mạnh
+    sns.scatterplot(x='Glucose', y='Insulin', data=df, hue='Outcome',
+                    palette=['blue', 'orange'], alpha=0.7, s=50)
+    plt.title('Mối quan hệ Glucose - Insulin', fontsize=13)
+    plt.xlabel('Glucose (mg/dL)')
+    plt.ylabel('Insulin (μU/mL)')
+    plt.legend(title='Outcome', labels=['Không mắc (0)', 'Mắc bệnh (1)'])
+    plt.grid(True, alpha=0.3)
+    st.pyplot(fig_gi, use_container_width=True)
+    st.caption("**Nhận xét:** Insulin thường cao hơn ở nhóm Glucose cao, đặc biệt ở người mắc bệnh.")
+    st.markdown("---")
+
+    # ==================== YẾU TỐ DI TRUYỀN ====================
+    st.subheader("🧬 Phân tích theo yếu tố di truyền (Diabetes Pedigree Function)")
+    
+    st.markdown("**Phân bố Diabetes Pedigree Function**")
+    fig_dpf1 = plt.figure(figsize=(7, 4))
+    sns.histplot(data=df, x='DiabetesPedigreeFunction', kde=True, color='green', bins=30)
+    plt.title('Phân bố Diabetes Pedigree Function', fontsize=13)
+    plt.xlabel('Diabetes Pedigree Function')
+    plt.ylabel('Count')
+    plt.grid(axis='y', alpha=0.3)
+    st.pyplot(fig_dpf1, use_container_width=True)
+
+    st.markdown("**Tác động của yếu tố di truyền tới nguy cơ bệnh**")
+    fig_dpf2 = plt.figure(figsize=(7, 4))
+    sns.boxplot(x='Outcome', y='DiabetesPedigreeFunction', data=df,
+                palette=['lightgreen', 'salmon'])
+    plt.title('Tác động của yếu tố di truyền tới nguy cơ bệnh', fontsize=13)
+    plt.xlabel('Outcome')
+    plt.ylabel('Diabetes Pedigree Function')
+    plt.xticks([0, 1], ['Không mắc', 'Mắc bệnh'])
+    plt.grid(axis='y', alpha=0.3)
+    st.pyplot(fig_dpf2, use_container_width=True)
+
+    st.markdown("**Di truyền kết hợp với Glucose**")
+    fig_dpf3 = plt.figure(figsize=(7, 4.5))
+    sns.scatterplot(x='DiabetesPedigreeFunction', y='Glucose', data=df, hue='Outcome',
+                    palette=['blue', 'orange'], alpha=0.7, s=50)
+    plt.title('Di truyền kết hợp với Glucose', fontsize=13)
+    plt.xlabel('Diabetes Pedigree Function')
+    plt.ylabel('Glucose (mg/dL)')
+    plt.legend(title='Outcome', labels=['Không mắc (0)', 'Mắc bệnh (1)'])
+    plt.grid(True, alpha=0.3)
+    plt.axvline(0.6, color='green', linestyle='--', alpha=0.6, label='Ngưỡng di truyền cao (0.6)')
+    plt.axhline(126, color='red', linestyle='--', alpha=0.6, label='Ngưỡng Glucose (126)')
+    st.pyplot(fig_dpf3, use_container_width=True)
+    st.markdown("---")
+
+    # ==================== THEO SỐ LẦN MANG THAI ====================
+    st.subheader("🤰 Phân tích theo số lần mang thai")
+    
+    st.markdown("**Số lần mang thai theo Outcome**")
+    fig_preg1 = plt.figure(figsize=(7, 4))
+    sns.boxplot(x='Outcome', y='Pregnancies', data=df,
+                palette=['lightgreen', 'salmon'])
+    plt.title('Số lần có thai theo Outcome', fontsize=13)
+    plt.xlabel('Outcome')
+    plt.ylabel('Pregnancies')
+    plt.xticks([0, 1], ['Không mắc', 'Mắc bệnh'])
+    plt.grid(axis='y', alpha=0.3)
+    st.pyplot(fig_preg1, use_container_width=True)
+
+    st.markdown("**Nguy cơ tiểu đường theo số lần mang thai**")
+    preg_risk = df.groupby('Pregnancies')['Outcome'].mean().reset_index()
+    preg_risk.columns = ['Pregnancies', 'Tỷ lệ mắc bệnh']
+   
+    fig_preg2 = plt.figure(figsize=(8, 4.5))
+    sns.barplot(x='Pregnancies', y='Tỷ lệ mắc bệnh', data=preg_risk, color='purple', edgecolor='black')
+    plt.title('Nguy cơ đái tháo đường theo số lần có thai', fontsize=13)
+    plt.xlabel('Số lần có thai (Pregnancies)')
+    plt.ylabel('Tỷ lệ mắc bệnh')
+    plt.ylim(0, 1.1)
+    plt.grid(axis='y', alpha=0.3)
+    st.pyplot(fig_preg2, use_container_width=True)
+    st.caption("**Nhận xét:** Nguy cơ mắc bệnh tăng rõ khi số lần mang thai ≥ 5.")
+    
+    st.success("✅ Tab 5 đã được thu nhỏ kích thước biểu đồ từ phần Glucose & Insulin trở đi!")
 
 # ====================== TAB 6 ======================
 with tab6:
