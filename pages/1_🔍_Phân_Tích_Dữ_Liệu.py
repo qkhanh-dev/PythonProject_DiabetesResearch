@@ -159,7 +159,7 @@ with tab1:
 
     Điều này cho thấy mô hình phân loại có **tính nhất quán cao** và **khả năng dự đoán tốt**.
     """)
-    
+
 # ====================== TAB 2 ======================
 with tab2:
     st.subheader("Phân bố của từng biến")
@@ -457,7 +457,6 @@ with tab5:
     st.pyplot(fig_preg2, use_container_width=True)
     st.caption("**Nhận xét:** Nguy cơ mắc bệnh tăng rõ khi số lần mang thai ≥ 5.")
     
-    st.success("✅ Tab 5 đã được thu nhỏ kích thước biểu đồ từ phần Glucose & Insulin trở đi!")
 
 # ====================== TAB 6 ======================
 with tab6:
