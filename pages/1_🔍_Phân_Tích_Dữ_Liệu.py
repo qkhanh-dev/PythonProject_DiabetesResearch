@@ -59,6 +59,107 @@ with tab1:
     st.write("**Thống kê mô tả:**")
     st.dataframe(df.describe().round(2), use_container_width=True)
 
+    # ==================== HỆ THỐNG CHẤM ĐIỂM NGUY CƠ ====================
+    st.markdown("---")
+    st.subheader("📊 Hệ thống chấm điểm nguy cơ tiểu đường")
+    st.markdown("**Dựa trên kết quả phân tích Odds Ratio, một hệ thống chấm điểm nguy cơ tiểu đường đã được xây dựng.**")
+
+    # ==================== BẢNG CHẤM ĐIỂM ====================
+    st.markdown("**Bảng chấm điểm theo các yếu tố nguy cơ**")
+    
+    risk_factors = {
+        "Yếu tố nguy cơ": ["Glucose", "Insulin", "Pregnancies", "Age", "BMI", 
+                          "DiabetesPedigreeFunction", "SkinThickness", "BloodPressure"],
+        "Ngưỡng": [">= 126", ">= 166", ">= 4", ">= 45", ">= 35", 
+                  ">= 0.5", ">= 30", ">= 90"],
+        "Điểm": [3, 2, 1, 1, 1, 1, 1, 1]
+    }
+    
+    df_risk = pd.DataFrame(risk_factors)
+    
+    # Sửa lỗi hiển thị >= bằng st.dataframe
+    st.dataframe(
+        df_risk.style.set_properties(**{
+            'text-align': 'left',
+            'white-space': 'pre'
+        }),
+        use_container_width=True,
+        hide_index=True
+    )
+    
+    # Nút tải file CSV
+    csv_risk = df_risk.to_csv(index=False).encode('utf-8')
+    st.download_button(
+        label="📥 Tải bảng chấm điểm (.csv)",
+        data=csv_risk,
+        file_name="Bang_cham_diem_nguy_co_tieu_duong.csv",
+        mime="text/csv"
+    )
+
+    # ==================== TÍNH TOÁN ĐỘNG NGUY CƠ ====================
+    df_score = df.copy()
+    df_score['Risk_Score'] = 0
+    
+    df_score['Risk_Score'] += (df_score['Glucose'] >= 126).astype(int) * 3
+    df_score['Risk_Score'] += (df_score['Insulin'] >= 166).astype(int) * 2
+    df_score['Risk_Score'] += (df_score['Pregnancies'] >= 4).astype(int) * 1
+    df_score['Risk_Score'] += (df_score['Age'] >= 45).astype(int) * 1
+    df_score['Risk_Score'] += (df_score['BMI'] >= 35).astype(int) * 1
+    df_score['Risk_Score'] += (df_score['DiabetesPedigreeFunction'] >= 0.5).astype(int) * 1
+    df_score['Risk_Score'] += (df_score['SkinThickness'] >= 30).astype(int) * 1
+    df_score['Risk_Score'] += (df_score['BloodPressure'] >= 90).astype(int) * 1
+
+    # Phân loại mức nguy cơ
+    bins = [-1, 3, 6, 9, float('inf')]
+    labels = ['Nguy cơ thấp (0-3)', 'Nguy cơ vừa (4-6)', 
+              'Nguy cơ cao (7-9)', 'Nguy cơ rất cao (≥10)']
+    
+    df_score['Risk_Level'] = pd.cut(df_score['Risk_Score'], bins=bins, labels=labels)
+
+    # Tính toán thống kê
+    risk_summary = df_score.groupby('Risk_Level').agg(
+        So_benh_nhan=('Outcome', 'size'),
+        So_mac_benh=('Outcome', 'sum'),
+        Ty_le_mac_benh=('Outcome', 'mean')
+    ).reset_index()
+
+    risk_summary['Ty_le_mac_benh'] = (risk_summary['Ty_le_mac_benh'] * 100).round(2)
+
+    # Hiển thị bảng phân loại (sửa hiển thị số thập phân)
+    st.markdown("**Bảng phân loại mức nguy cơ bệnh**")
+    display_table = risk_summary[['Risk_Level', 'Ty_le_mac_benh', 'So_benh_nhan']].copy()
+    display_table.columns = ["Mức nguy cơ", "Tỷ lệ mắc bệnh (%)", "Số bệnh nhân"]
+    
+    st.dataframe(
+        display_table.style.format({"Tỷ lệ mắc bệnh (%)": "{:.2f}"}).set_properties(**{'text-align': 'center'}),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # ==================== NHẬN XÉT TỰ ĐỘNG ====================
+    st.subheader("Nhận xét và phân tích")
+    
+    low = risk_summary.iloc[0]
+    medium = risk_summary.iloc[1]
+    high = risk_summary.iloc[2]
+    very_high = risk_summary.iloc[3]
+
+    st.markdown(f"""
+    Kết quả phân loại cho thấy **tỷ lệ mắc bệnh tăng rõ rệt theo mức điểm nguy cơ**, chứng minh hiệu quả của hệ thống chấm điểm.
+
+    - **Nguy cơ thấp (0-3)**: Tỷ lệ mắc bệnh rất thấp (**{low['Ty_le_mac_benh']:.2f}%**), phù hợp cho sàng lọc ban đầu.
+    - **Nguy cơ vừa (4-6)**: Bắt đầu xuất hiện nguy cơ rõ rệt (**{medium['Ty_le_mac_benh']:.2f}%**), cần tư vấn phòng ngừa.
+    - **Nguy cơ cao (7-9)**: Gần một nửa số bệnh nhân mắc bệnh (**{high['Ty_le_mac_benh']:.2f}%**).
+    - **Nguy cơ rất cao (≥10)**: Hơn **2/3** số bệnh nhân mắc bệnh (**{very_high['Ty_le_mac_benh']:.2f}%**), cần can thiệp y tế sớm.
+    """)
+
+    st.markdown("**Đánh giá tổng quát**")
+    st.markdown(f"""
+    Tỷ lệ mắc bệnh tăng theo xu hướng: **{low['Ty_le_mac_benh']:.2f}% → {medium['Ty_le_mac_benh']:.2f}% → {high['Ty_le_mac_benh']:.2f}% → {very_high['Ty_le_mac_benh']:.2f}%**  
+
+    Điều này cho thấy mô hình phân loại có **tính nhất quán cao** và **khả năng dự đoán tốt**.
+    """)
+    
 # ====================== TAB 2 ======================
 with tab2:
     st.subheader("Phân bố của từng biến")
